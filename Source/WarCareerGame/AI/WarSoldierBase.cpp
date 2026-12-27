@@ -33,8 +33,8 @@ void AWarSoldierBase::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (Role == EWarSoldierRole::EnemyHeavyGunner) MaxHealth = 165.f;
-	else if (Role == EWarSoldierRole::EnemyOfficer) MaxHealth = 180.f;
+	if (SoldierRole == EWarSoldierRole::EnemyHeavyGunner) MaxHealth = 165.f;
+	else if (SoldierRole == EWarSoldierRole::EnemyOfficer) MaxHealth = 180.f;
 	else if (Team == EWarTeam::Ally) MaxHealth = 145.f;
 
 	Health = MaxHealth;
@@ -79,7 +79,7 @@ FWarWorldStateSnapshot AWarSoldierBase::GatherWorldState() const
 	Snap.AgentId = GetName();
 	Snap.AgentName = Callsign;
 	Snap.Team = Team;
-	Snap.Role = Role;
+	Snap.Role = SoldierRole;
 	Snap.SelfLocation = GetActorLocation();
 	Snap.Health = Health;
 	Snap.MaxHealth = MaxHealth;
@@ -106,7 +106,7 @@ FWarWorldStateSnapshot AWarSoldierBase::GatherWorldState() const
 		FWarVisibleUnitSummary Sum;
 		Sum.UnitId = Other->GetName();
 		Sum.Team = Other->Team;
-		Sum.Role = Other->Role;
+		Sum.Role = Other->SoldierRole;
 		Sum.Location = Other->GetActorLocation();
 		Sum.DistanceCm = Dist;
 		Sum.Health = Other->Health;
@@ -208,7 +208,7 @@ void AWarSoldierBase::ExecuteCurrentAction(float DeltaTime, const FWarAgentActio
 
 		if (FireTimer <= 0.f && WeaponComponent)
 		{
-			FireTimer = (Role == EWarSoldierRole::EnemyHeavyGunner) ? 0.18f : FMath::FRandRange(0.36f, 0.62f);
+			FireTimer = (SoldierRole == EWarSoldierRole::EnemyHeavyGunner) ? 0.18f : FMath::FRandRange(0.36f, 0.62f);
 			float DummyRecoil = 0.f;
 			const FVector MuzzleOrigin = GetActorLocation() + FVector(0.f, 0.f, 62.f) + GetActorForwardVector() * 45.f;
 			WeaponComponent->TryFire(MuzzleOrigin, ToTarget, false, DummyRecoil);

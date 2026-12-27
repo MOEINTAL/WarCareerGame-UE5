@@ -167,7 +167,7 @@ def build_sector4():
             s.set_actor_label(f"Ally_{callsign}")
             s.set_editor_property("Callsign", callsign)
             s.set_editor_property("Team", unreal.WarTeam.ALLY)
-            s.set_editor_property("Role", role)
+            s.set_editor_property("SoldierRole", role)
 
         enemies = [
             ("HOSTILE RIFLEMAN 1", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (400, -800, 110)),

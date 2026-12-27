@@ -34,7 +34,7 @@ public:
 	EWarTeam Team = EWarTeam::Enemy;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Soldier")
-	EWarSoldierRole Role = EWarSoldierRole::EnemyRifleman;
+	EWarSoldierRole SoldierRole = EWarSoldierRole::EnemyRifleman;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Soldier|Vitals")
 	float MaxHealth = 100.f;
