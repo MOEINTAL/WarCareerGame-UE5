@@ -1,101 +1,106 @@
 """
-Operation Ashfall — Sector 4 Automated Level Builder for Unreal Engine 5.4+
-Run inside Unreal Editor via: Tools -> Execute Python Script -> Scripts/setup_sector4_level.py
-
-Creates /Game/Maps/Sector4_Ashfall with:
-- Desaturated warm/orange Dusk lighting (DirectionalLight + SkyLight + SkyAtmosphere)
-- Volumetric ExponentialHeightFog + AAA PostProcessVolume color grading
-- Ruined city street, flanking buildings, tactical cover walls, and iron barricade
-- Dynamic burning wreck fire lights (warm orange rim illumination)
-- NavMeshBoundsVolume + PlayerStart + Alpha Squad & Hostile Vanguard spawns
+Operation Ashfall — Sector 4 Automated Level Builder for Unreal Engine 5.9
+Run inside Unreal Editor Python console:
+  exec(open(r"C:\Projects\WarCareerGame-UE5\Scripts\setup_sector4_level.py").read())
 """
 
 import unreal
 
 MAP_PATH = "/Game/Maps/Sector4_Ashfall"
 
-def spawn_mesh_box(label, location, scale, rotation=(0.0, 0.0, 0.0)):
-    cube_mesh = unreal.EditorAssetLibrary.load_asset("/Engine/BasicShapes/Cube.Cube")
-    actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.StaticMeshActor,
-        unreal.Vector(*location),
-        unreal.Rotator(*rotation),
-    )
-    actor.set_actor_label(label)
-    actor.static_mesh_component.set_static_mesh(cube_mesh)
-    actor.set_actor_scale3d(unreal.Vector(*scale))
+
+def safe_set(obj, prop, value):
+    if obj is None:
+        return False
+    try:
+        obj.set_editor_property(prop, value)
+        return True
+    except Exception as exc:
+        unreal.log_warning(f"[Sector4] Skipped property {prop} on {obj.get_name()}: {exc}")
+        return False
+
+
+def spawn_actor(cls, loc=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), label=None):
+    actor_sub = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+    actor = actor_sub.spawn_actor_from_class(cls, unreal.Vector(*loc), unreal.Rotator(*rot))
+    if actor and label:
+        actor.set_actor_label(label)
     return actor
 
-def spawn_fire_light(label, location, intensity=45000.0):
-    light_actor = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.PointLight,
-        unreal.Vector(*location),
-        unreal.Rotator(0.0, 0.0, 0.0),
-    )
-    light_actor.set_actor_label(label)
-    comp = light_actor.point_light_component
-    comp.set_intensity(intensity)
-    comp.set_light_color(unreal.LinearColor(1.0, 0.42, 0.11, 1.0))
-    comp.set_attenuation_radius(2600.0)
-    comp.set_use_temperature(True)
-    comp.set_temperature(2400.0)
+
+def spawn_mesh_box(label, location, scale, rotation=(0.0, 0.0, 0.0), mesh_path="/Engine/BasicShapes/Cube.Cube"):
+    mesh = unreal.EditorAssetLibrary.load_asset(mesh_path)
+    actor = spawn_actor(unreal.StaticMeshActor, location, rotation, label)
+    if actor and mesh:
+        smc = actor.get_component_by_class(unreal.StaticMeshComponent)
+        if smc:
+            smc.set_static_mesh(mesh)
+        actor.set_actor_scale3d(unreal.Vector(*scale))
+    return actor
+
+
+def spawn_fire_light(label, location, intensity=65000.0):
+    light_actor = spawn_actor(unreal.PointLight, location, (0.0, 0.0, 0.0), label)
+    if light_actor:
+        comp = light_actor.get_component_by_class(unreal.PointLightComponent)
+        if comp:
+            comp.set_intensity(intensity)
+            comp.set_light_color(unreal.LinearColor(1.0, 0.42, 0.11, 1.0))
+            safe_set(comp, "attenuation_radius", 2800.0)
+            safe_set(comp, "use_temperature", True)
+            safe_set(comp, "temperature", 2400.0)
     return light_actor
 
+
 def build_sector4():
-    level_subsystem = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+    level_sub = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     unreal.EditorAssetLibrary.make_directory("/Game/Maps")
-    level_subsystem.new_level(MAP_PATH)
+    level_sub.new_level(MAP_PATH)
 
-    # 1. Atmospheric & Dusk Inferno Lighting
-    sun = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.DirectionalLight, unreal.Vector(0, 0, 2000), unreal.Rotator(-24.0, -38.0, 0.0)
-    )
-    sun.set_actor_label("Sun_DuskInferno")
-    sun.light_component.set_intensity(6.5)
-    sun.light_component.set_light_color(unreal.LinearColor(1.0, 0.58, 0.28, 1.0))
-    sun.light_component.set_atmosphere_sun_light(True)
+    # 1. Atmospheric Dusk Inferno Lighting
+    sun = spawn_actor(unreal.DirectionalLight, (0, 0, 2000), (-26.0, -35.0, 0.0), "Sun_DuskInferno")
+    if sun:
+        dlc = sun.get_component_by_class(unreal.DirectionalLightComponent)
+        if dlc:
+            dlc.set_intensity(8.5)
+            dlc.set_light_color(unreal.LinearColor(1.0, 0.62, 0.34, 1.0))
+            safe_set(dlc, "atmosphere_sun_light", True)
+            safe_set(dlc, "mobility", unreal.ComponentMobility.MOVABLE)
 
-    sky_atm = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.SkyAtmosphere, unreal.Vector(0, 0, 0)
-    )
-    sky_atm.set_actor_label("SkyAtmosphere_Ashfall")
+    spawn_actor(unreal.SkyAtmosphere, (0, 0, 0), (0, 0, 0), "SkyAtmosphere_Ashfall")
 
-    sky_light = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.SkyLight, unreal.Vector(0, 0, 1500)
-    )
-    sky_light.set_actor_label("SkyLight_RealTime")
-    sky_light.light_component.set_editor_property("real_time_capture", True)
-    sky_light.light_component.set_intensity(0.75)
+    sky_light = spawn_actor(unreal.SkyLight, (0, 0, 1500), (0, 0, 0), "SkyLight_RealTime")
+    if sky_light:
+        slc = sky_light.get_component_by_class(unreal.SkyLightComponent)
+        if slc:
+            safe_set(slc, "real_time_capture", True)
+            slc.set_intensity(1.1)
+            safe_set(slc, "mobility", unreal.ComponentMobility.MOVABLE)
 
-    fog = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.ExponentialHeightFog, unreal.Vector(0, 0, 300)
-    )
-    fog.set_actor_label("VolumetricFog_Smoke")
-    fog.component.set_editor_property("fog_density", 0.032)
-    fog.component.set_editor_property("volumetric_fog", True)
-    fog.component.set_editor_property("volumetric_fog_scattering_distribution", 0.65)
-    fog.component.set_editor_property(
-        "fog_inscattering_color", unreal.LinearColor(0.28, 0.14, 0.08, 1.0)
-    )
+    fog = spawn_actor(unreal.ExponentialHeightFog, (0, 0, 300), (0, 0, 0), "VolumetricFog_Smoke")
+    if fog:
+        fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
+        safe_set(fc, "fog_density", 0.024)
+        safe_set(fc, "volumetric_fog", True)
+        safe_set(fc, "fog_inscattering_color", unreal.LinearColor(0.32, 0.16, 0.09, 1.0))
 
-    # 2. AAA PostProcess Volume (High contrast warm/orange desaturated look + film grain)
-    ppv = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.PostProcessVolume, unreal.Vector(0, 0, 500)
-    )
-    ppv.set_actor_label("PostProcess_AAA_WarGrade")
-    ppv.set_editor_property("unbound", True)
-    settings = ppv.get_editor_property("settings")
-    settings.set_editor_property("override_color_saturation", True)
-    settings.set_editor_property("color_saturation", unreal.Vector4(0.82, 0.78, 0.72, 1.0))
-    settings.set_editor_property("override_color_contrast", True)
-    settings.set_editor_property("color_contrast", unreal.Vector4(1.14, 1.12, 1.08, 1.0))
-    settings.set_editor_property("override_vignette_intensity", True)
-    settings.set_editor_property("vignette_intensity", 0.55)
-    settings.set_editor_property("override_film_grain_intensity", True)
-    settings.set_editor_property("film_grain_intensity", 0.22)
-    ppv.set_editor_property("settings", settings)
+    # 2. AAA PostProcess Volume
+    ppv = spawn_actor(unreal.PostProcessVolume, (0, 0, 500), (0, 0, 0), "PostProcess_AAA_WarGrade")
+    if ppv:
+        safe_set(ppv, "unbound", True)
+        try:
+            settings = ppv.get_editor_property("settings")
+            safe_set(settings, "override_color_saturation", True)
+            safe_set(settings, "color_saturation", unreal.Vector4(0.84, 0.80, 0.75, 1.0))
+            safe_set(settings, "override_color_contrast", True)
+            safe_set(settings, "color_contrast", unreal.Vector4(1.12, 1.10, 1.06, 1.0))
+            safe_set(settings, "override_vignette_intensity", True)
+            safe_set(settings, "vignette_intensity", 0.45)
+            ppv.set_editor_property("settings", settings)
+        except Exception as exc:
+            unreal.log_warning(f"[Sector4] PostProcess settings note: {exc}")
 
-    # 3. Ground Boulevard (150m x 120m)
+    # 3. Ground Boulevard (160m x 120m)
     spawn_mesh_box("Ground_Sector4_Boulevard", (2200.0, 0.0, -50.0), (160.0, 120.0, 1.0))
 
     # 4. Flanking Ruined Multi-Story Buildings
@@ -131,7 +136,7 @@ def build_sector4():
     # 6. Objective 2 Destructible Iron Barricade at X=2600
     spawn_mesh_box("Objective2_IronBarricade", (2600.0, 0.0, 125.0), (2.2, 11.0, 2.5))
 
-    # 7. Burning Vehicle Wrecks & Fire Rim Lights
+    # 7. Burning Vehicle Wrecks & Dynamic Orange Fire Rim Lights
     wrecks = [
         ("Wreck_Truck_South", (-800, -1100, 90), (5.2, 2.5, 1.8), (0, 24, 0)),
         ("Wreck_Tank_Mid", (1600, 950, 95), (6.0, 3.4, 1.9), (0, -32, 0)),
@@ -139,55 +144,58 @@ def build_sector4():
     ]
     for name, loc, scl, rot in wrecks:
         spawn_mesh_box(name, loc, scl, rot)
-        spawn_fire_light(f"FireLight_{name}", (loc[0], loc[1], loc[2] + 150.0))
+        spawn_fire_light(f"FireLight_{name}", (loc[0], loc[1], loc[2] + 180.0))
 
     # 8. PlayerStart & NavMeshBoundsVolume
-    pstart = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.PlayerStart, unreal.Vector(-2200.0, 0.0, 110.0), unreal.Rotator(0.0, 0.0, 0.0)
-    )
-    pstart.set_actor_label("PlayerStart_Infantry")
+    spawn_actor(unreal.PlayerStart, (-2200.0, 0.0, 120.0), (0.0, 0.0, 0.0), "PlayerStart_Infantry")
 
-    nav = unreal.EditorLevelLibrary.spawn_actor_from_class(
-        unreal.NavMeshBoundsVolume, unreal.Vector(2200.0, 0.0, 150.0)
-    )
-    nav.set_actor_label("NavMesh_Sector4")
-    nav.set_actor_scale3d(unreal.Vector(75.0, 50.0, 8.0))
+    nav = spawn_actor(unreal.NavMeshBoundsVolume, (2200.0, 0.0, 150.0), (0.0, 0.0, 0.0), "NavMesh_Sector4")
+    if nav:
+        nav.set_actor_scale3d(unreal.Vector(75.0, 50.0, 8.0))
 
-    # 9. Spawn Alpha Squad (Allies) & Enemy Vanguard using our C++ AWarSoldierBase class
+    # 9. Spawn Alpha Squad (Allies) & Enemy Vanguard
     soldier_class = unreal.load_class(None, "/Script/WarCareerGame.WarSoldierBase")
     if soldier_class:
         allies = [
-            ("SGT. VANCE", unreal.WarSoldierRole.SERGEANT, (-1800, -350, 110)),
-            ("DOC MILLER", unreal.WarSoldierRole.MEDIC, (-1850, 350, 110)),
-            ("CPL. REYES", unreal.WarSoldierRole.RIFLEMAN, (-1500, -700, 110)),
-            ("PFC. KOWALSKI", unreal.WarSoldierRole.SUPPORT_GUNNER, (-1500, 700, 110)),
+            ("SGT. VANCE", unreal.WarSoldierRole.SERGEANT, (-1800, -350, 120)),
+            ("DOC MILLER", unreal.WarSoldierRole.MEDIC, (-1850, 350, 120)),
+            ("CPL. REYES", unreal.WarSoldierRole.RIFLEMAN, (-1500, -700, 120)),
+            ("PFC. KOWALSKI", unreal.WarSoldierRole.SUPPORT_GUNNER, (-1500, 700, 120)),
         ]
         for callsign, role, loc in allies:
-            s = unreal.EditorLevelLibrary.spawn_actor_from_class(soldier_class, unreal.Vector(*loc))
-            s.set_actor_label(f"Ally_{callsign}")
-            s.set_editor_property("Callsign", callsign)
-            s.set_editor_property("Team", unreal.WarTeam.ALLY)
-            s.set_editor_property("SoldierRole", role)
+            s = spawn_actor(soldier_class, loc, (0.0, 0.0, 0.0), f"Ally_{callsign}")
+            safe_set(s, "Callsign", callsign)
+            safe_set(s, "Team", unreal.WarTeam.ALLY)
+            safe_set(s, "SoldierRole", role)
 
         enemies = [
-            ("HOSTILE RIFLEMAN 1", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (400, -800, 110)),
-            ("HOSTILE RIFLEMAN 2", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (700, 550, 110)),
-            ("HOSTILE RIFLEMAN 3", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (1400, -250, 110)),
-            ("HOSTILE HEAVY 1", unreal.WarSoldierRole.ENEMY_HEAVY_GUNNER, (1900, 750, 110)),
-            ("HOSTILE RIFLEMAN 4", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (2150, -900, 110)),
-            ("COMMANDANT KRAUSS", unreal.WarSoldierRole.ENEMY_OFFICER, (6000, 0, 110)),
+            ("HOSTILE RIFLEMAN 1", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (400, -800, 120)),
+            ("HOSTILE RIFLEMAN 2", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (700, 550, 120)),
+            ("HOSTILE RIFLEMAN 3", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (1400, -250, 120)),
+            ("HOSTILE HEAVY 1", unreal.WarSoldierRole.ENEMY_HEAVY_GUNNER, (1900, 750, 120)),
+            ("HOSTILE RIFLEMAN 4", unreal.WarSoldierRole.ENEMY_RIFLEMAN, (2150, -900, 120)),
+            ("COMMANDANT KRAUSS", unreal.WarSoldierRole.ENEMY_OFFICER, (6000, 0, 120)),
         ]
         for callsign, role, loc in enemies:
-            s = unreal.EditorLevelLibrary.spawn_actor_from_class(
-                soldier_class, unreal.Vector(*loc), unreal.Rotator(0.0, 180.0, 0.0)
-            )
-            s.set_actor_label(f"Enemy_{callsign}")
-            s.set_editor_property("Callsign", callsign)
-            s.set_editor_property("Team", unreal.WarTeam.ENEMY)
-            s.set_editor_property("SoldierRole", role)
+            s = spawn_actor(soldier_class, loc, (0.0, 180.0, 0.0), f"Enemy_{callsign}")
+            safe_set(s, "Callsign", callsign)
+            safe_set(s, "Team", unreal.WarTeam.ENEMY)
+            safe_set(s, "SoldierRole", role)
+    else:
+        unreal.log_warning("[Sector4] Could not load /Script/WarCareerGame.WarSoldierBase")
 
-    level_subsystem.save_current_level()
-    unreal.log("Sector 4 (Operation Ashfall) generated and saved to " + MAP_PATH)
+    # Frame the editor viewport right down the burning avenue!
+    try:
+        unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).set_level_viewport_camera_info(
+            unreal.Vector(-2800.0, -350.0, 650.0),
+            unreal.Rotator(-12.0, 6.0, 0.0),
+        )
+    except Exception:
+        pass
+
+    level_sub.save_current_level()
+    unreal.log("=== SUCCESS: Sector 4 (Operation Ashfall) generated and saved to " + MAP_PATH + " ===")
+
 
 if __name__ == "__main__":
     build_sector4()
