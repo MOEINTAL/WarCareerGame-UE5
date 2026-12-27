@@ -2,6 +2,8 @@
 #include "../../Core/WarCareerGameMode.h"
 #include "../../AI/WarBattleEventSubsystem.h"
 #include "Components/StaticMeshComponent.h"
+#include "GameFramework/Controller.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 

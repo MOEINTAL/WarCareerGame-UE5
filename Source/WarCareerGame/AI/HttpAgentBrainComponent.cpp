@@ -2,6 +2,7 @@
 #include "BehaviorTreeBrainComponent.h"
 #include "WarBattleEventSubsystem.h"
 #include "../WarCareerGame.h"
+#include "Engine/World.h"
 #include "HttpModule.h"
 #include "Interfaces/IHttpResponse.h"
 #include "JsonObjectConverter.h"

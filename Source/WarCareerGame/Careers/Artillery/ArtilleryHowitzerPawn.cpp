@@ -1,7 +1,10 @@
 #include "ArtilleryHowitzerPawn.h"
 #include "../../Core/WarCareerGameMode.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InputComponent.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 

@@ -1,4 +1,5 @@
 #include "WarAIController.h"
+#include "AITypes.h"
 #include "Navigation/PathFollowingComponent.h"
 
 AWarAIController::AWarAIController()

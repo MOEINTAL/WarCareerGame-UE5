@@ -1,5 +1,6 @@
 #include "WarBattleEventSubsystem.h"
 #include "../WarCareerGame.h"
+#include "Engine/World.h"
 
 void UWarBattleEventSubsystem::EmitBattleEvent(
 	EWarBattleEventType EventType,

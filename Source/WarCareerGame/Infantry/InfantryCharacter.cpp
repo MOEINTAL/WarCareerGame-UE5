@@ -4,6 +4,8 @@
 #include "../AI/WarBattleEventSubsystem.h"
 #include "../Core/WarCareerGameMode.h"
 #include "Camera/CameraComponent.h"
+#include "Components/InputComponent.h"
+#include "Engine/World.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"

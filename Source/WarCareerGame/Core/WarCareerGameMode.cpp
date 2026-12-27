@@ -6,6 +6,7 @@
 #include "../Careers/Fighter/FighterJetPawn.h"
 #include "../AI/WarBattleEventSubsystem.h"
 #include "../WarCareerGame.h"
+#include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 #include "TimerManager.h"
