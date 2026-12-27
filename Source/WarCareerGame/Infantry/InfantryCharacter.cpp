@@ -5,7 +5,10 @@
 #include "../Core/WarCareerGameMode.h"
 #include "Camera/CameraComponent.h"
 #include "Components/InputComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/World.h"
+#include "UObject/ConstructorHelpers.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
@@ -25,6 +28,40 @@ AInfantryCharacter::AInfantryCharacter()
 	FirstPersonCamera->SetupAttachment(RootComponent);
 	FirstPersonCamera->SetRelativeLocation(FVector(12.f, 0.f, 66.f));
 	FirstPersonCamera->bUsePawnControlRotation = true;
+
+	// Visible 3D First-Person Rifle ViewModel (dark tactical receiver + barrel + muzzle flash light)
+	FirstPersonRifleMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FirstPersonRifleMesh"));
+	FirstPersonRifleMesh->SetupAttachment(FirstPersonCamera);
+	FirstPersonRifleMesh->SetRelativeLocation(FVector(46.f, 18.f, -18.f));
+	FirstPersonRifleMesh->SetRelativeScale3d(FVector(0.55f, 0.08f, 0.11f));
+	FirstPersonRifleMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	FirstPersonRifleMesh->CastShadow = false;
+
+	FirstPersonBarrelMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FirstPersonBarrelMesh"));
+	FirstPersonBarrelMesh->SetupAttachment(FirstPersonRifleMesh);
+	FirstPersonBarrelMesh->SetRelativeLocation(FVector(78.f, 0.f, 12.f));
+	FirstPersonBarrelMesh->SetRelativeRotation(FRotator(90.f, 0.f, 0.f));
+	FirstPersonBarrelMesh->SetRelativeScale3d(FVector(0.18f, 0.18f, 0.75f));
+	FirstPersonBarrelMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	FirstPersonBarrelMesh->CastShadow = false;
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (CubeMesh.Succeeded())
+	{
+		FirstPersonRifleMesh->SetStaticMesh(CubeMesh.Object);
+	}
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (CylMesh.Succeeded())
+	{
+		FirstPersonBarrelMesh->SetStaticMesh(CylMesh.Object);
+	}
+
+	MuzzleFlashLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("MuzzleFlashLight"));
+	MuzzleFlashLight->SetupAttachment(FirstPersonCamera);
+	MuzzleFlashLight->SetRelativeLocation(FVector(105.f, 16.f, -14.f));
+	MuzzleFlashLight->SetIntensity(0.f);
+	MuzzleFlashLight->SetAttenuationRadius(750.f);
+	MuzzleFlashLight->SetLightColor(FLinearColor(1.0f, 0.65f, 0.22f));
 
 	// Third-Person Over-the-Shoulder Camera
 	ThirdPersonBoom = CreateDefaultSubobject<USpringArmComponent>(TEXT("ThirdPersonBoom"));
@@ -48,6 +85,7 @@ void AInfantryCharacter::BeginPlay()
 	Health = MaxHealth;
 	FirstPersonCamera->SetActive(bFirstPersonMode);
 	ThirdPersonCamera->SetActive(!bFirstPersonMode);
+	if (FirstPersonRifleMesh) FirstPersonRifleMesh->SetVisibility(bFirstPersonMode, true);
 }
 
 void AInfantryCharacter::Tick(float DeltaTime)
@@ -83,6 +121,34 @@ void AInfantryCharacter::Tick(float DeltaTime)
 		if (WeaponComponent->TryFire(ActiveCam->GetComponentLocation(), ActiveCam->GetForwardVector(), bIsAiming, RecoilPitch))
 		{
 			AddControllerPitchInput(-RecoilPitch);
+			WeaponKickback = FMath::Min(9.f, WeaponKickback + 4.5f);
+			MuzzleFlashTimer = 0.055f;
+		}
+	}
+
+	// Animate 1st-person rifle ADS + recoil kick + muzzle flash light
+	WeaponKickback = FMath::FInterpTo(WeaponKickback, 0.f, DeltaTime, 18.f);
+	if (FirstPersonRifleMesh)
+	{
+		const FVector DesiredPos(
+			(bIsAiming ? 38.f : 46.f) - WeaponKickback,
+			bIsAiming ? 0.f : 18.f,
+			bIsAiming ? -11.5f : -18.f
+		);
+		FirstPersonRifleMesh->SetRelativeLocation(
+			FMath::VInterpTo(FirstPersonRifleMesh->GetRelativeLocation(), DesiredPos, DeltaTime, 16.f)
+		);
+	}
+	if (MuzzleFlashLight)
+	{
+		if (MuzzleFlashTimer > 0.f)
+		{
+			MuzzleFlashTimer -= DeltaTime;
+			MuzzleFlashLight->SetIntensity(28000.f);
+		}
+		else
+		{
+			MuzzleFlashLight->SetIntensity(0.f);
 		}
 	}
 

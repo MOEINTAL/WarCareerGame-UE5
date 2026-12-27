@@ -7,6 +7,8 @@
 
 class UCameraComponent;
 class USpringArmComponent;
+class UStaticMeshComponent;
+class UPointLightComponent;
 class UWarWeaponComponent;
 class AWarProjectile;
 
@@ -36,6 +38,15 @@ public:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Camera")
 	TObjectPtr<UCameraComponent> FirstPersonCamera;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|ViewModel")
+	TObjectPtr<UStaticMeshComponent> FirstPersonRifleMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|ViewModel")
+	TObjectPtr<UStaticMeshComponent> FirstPersonBarrelMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat|ViewModel")
+	TObjectPtr<UPointLightComponent> MuzzleFlashLight;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Combat")
 	TObjectPtr<UWarWeaponComponent> WeaponComponent;
@@ -85,6 +96,8 @@ public:
 private:
 	bool bWantsToFire = false;
 	bool bSprinting = false;
+	float WeaponKickback = 0.f;
+	float MuzzleFlashTimer = 0.f;
 	UPROPERTY()
 	TObjectPtr<AWarProjectile> PlantedC4;
 

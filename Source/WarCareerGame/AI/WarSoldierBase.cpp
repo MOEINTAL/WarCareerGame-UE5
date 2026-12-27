@@ -10,6 +10,8 @@
 #include "GameFramework/Controller.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "Engine/DamageEvents.h"
@@ -23,6 +25,37 @@ AWarSoldierBase::AWarSoldierBase()
 
 	GetCharacterMovement()->MaxWalkSpeed = 430.f;
 	GetCharacterMovement()->NavAgentProps.bCanCrouch = true;
+
+	// Visible 3D tactical silhouette so Alpha Squad & hostiles are immediately readable in combat
+	SoldierBodyMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SoldierBodyMesh"));
+	SoldierBodyMesh->SetupAttachment(RootComponent);
+	SoldierBodyMesh->SetRelativeLocation(FVector(0.f, 0.f, -15.f));
+	SoldierBodyMesh->SetRelativeScale3d(FVector(0.48f, 0.54f, 1.35f));
+	SoldierBodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	SoldierHelmetMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SoldierHelmetMesh"));
+	SoldierHelmetMesh->SetupAttachment(RootComponent);
+	SoldierHelmetMesh->SetRelativeLocation(FVector(0.f, 0.f, 68.f));
+	SoldierHelmetMesh->SetRelativeScale3d(FVector(0.32f, 0.32f, 0.32f));
+	SoldierHelmetMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	SoldierRifleMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SoldierRifleMesh"));
+	SoldierRifleMesh->SetupAttachment(RootComponent);
+	SoldierRifleMesh->SetRelativeLocation(FVector(42.f, 16.f, 22.f));
+	SoldierRifleMesh->SetRelativeScale3d(FVector(0.85f, 0.08f, 0.11f));
+	SoldierRifleMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+	if (CubeMesh.Succeeded())
+	{
+		SoldierBodyMesh->SetStaticMesh(CubeMesh.Object);
+		SoldierRifleMesh->SetStaticMesh(CubeMesh.Object);
+	}
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (SphereMesh.Succeeded())
+	{
+		SoldierHelmetMesh->SetStaticMesh(SphereMesh.Object);
+	}
 
 	BehaviorTreeBrain = CreateDefaultSubobject<UBehaviorTreeBrainComponent>(TEXT("BehaviorTreeBrain"));
 	ExternalHttpBrain = CreateDefaultSubobject<UHttpAgentBrainComponent>(TEXT("ExternalHttpBrain"));

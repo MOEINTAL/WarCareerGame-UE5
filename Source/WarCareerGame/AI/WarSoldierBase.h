@@ -8,6 +8,7 @@
 class UBehaviorTreeBrainComponent;
 class UHttpAgentBrainComponent;
 class UWarWeaponComponent;
+class UStaticMeshComponent;
 class IWarAgentBrain;
 
 /**
@@ -26,6 +27,15 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual float TakeDamage(float DamageAmount, const FDamageEvent& DamageEvent, AController* EventInstigator, AActor* DamageCauser) override;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Soldier|Visuals")
+	TObjectPtr<UStaticMeshComponent> SoldierBodyMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Soldier|Visuals")
+	TObjectPtr<UStaticMeshComponent> SoldierHelmetMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Soldier|Visuals")
+	TObjectPtr<UStaticMeshComponent> SoldierRifleMesh;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Soldier")
 	FString Callsign = TEXT("SOLDIER");

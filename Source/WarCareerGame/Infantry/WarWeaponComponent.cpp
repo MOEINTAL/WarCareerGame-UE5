@@ -1,5 +1,8 @@
 #include "WarWeaponComponent.h"
+#include "../UI/WarHud.h"
 #include "Engine/World.h"
+#include "DrawDebugHelpers.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
 #include "GameFramework/Character.h"
@@ -131,6 +134,11 @@ bool UWarWeaponComponent::TryFire(const FVector& TraceStart, const FVector& AimD
 
 		FHitResult Hit;
 		const bool bHit = World->LineTraceSingleByChannel(Hit, TraceStart, TraceEnd, ECC_Visibility, QueryParams);
+		const FVector EndPt = bHit ? FVector(Hit.ImpactPoint) : TraceEnd;
+		const bool bIsPlayerShot = InstigatorController && InstigatorController->IsPlayerController();
+		const FColor TracerColor = bIsPlayerShot ? FColor(255, 205, 95) : FColor(255, 72, 32);
+		DrawDebugLine(World, TraceStart + AimDir * 55.f, EndPt, TracerColor, false, 0.09f, 0, 2.2f);
+
 		if (bHit && Hit.GetActor())
 		{
 			const bool bHeadshot = Hit.BoneName == FName(TEXT("head")) || Hit.BoneName == FName(TEXT("neck_01"));
@@ -139,9 +147,22 @@ bool UWarWeaponComponent::TryFire(const FVector& TraceStart, const FVector& AimD
 			FPointDamageEvent DamageEvent(FinalDamage, Hit, ShotDir, nullptr);
 			const float Applied = Hit.GetActor()->TakeDamage(FinalDamage, DamageEvent, InstigatorController, Owner);
 
+			DrawDebugPoint(World, Hit.ImpactPoint, 10.f, FColor(255, 130, 35), false, 0.14f);
+
 			if (ConcreteImpactNiagara)
 			{
 				UNiagaraFunctionLibrary::SpawnSystemAtLocation(World, ConcreteImpactNiagara, Hit.ImpactPoint, Hit.ImpactNormal.Rotation());
+			}
+
+			if (bIsPlayerShot && Applied > 0.f)
+			{
+				if (APlayerController* PC = Cast<APlayerController>(InstigatorController))
+				{
+					if (AWarHud* Hud = Cast<AWarHud>(PC->GetHUD()))
+					{
+						Hud->TriggerHitmarker(bHeadshot);
+					}
+				}
 			}
 
 			OnHitTarget.Broadcast(Hit.GetActor(), bHeadshot, Applied > 0.f);

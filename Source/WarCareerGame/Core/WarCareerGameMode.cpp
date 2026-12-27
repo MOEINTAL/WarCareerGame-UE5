@@ -6,6 +6,7 @@
 #include "../Careers/Fighter/FighterJetPawn.h"
 #include "../AI/WarBattleEventSubsystem.h"
 #include "../WarCareerGame.h"
+#include "../UI/WarHud.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
 #include "NiagaraFunctionLibrary.h"
@@ -15,6 +16,7 @@ AWarCareerGameMode::AWarCareerGameMode()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = AInfantryCharacter::StaticClass();
+	HUDClass = AWarHud::StaticClass();
 }
 
 UClass* AWarCareerGameMode::GetDefaultPawnClassForController_Implementation(AController* InController)
