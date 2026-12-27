@@ -26,6 +26,10 @@ public:
 
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
+	virtual UClass* GetDefaultPawnClassForController_Implementation(AController* InController) override;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Career")
+	EWarCareerPath ActiveCareerPath = EWarCareerPath::Infantry;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Career|Save")
 	FString CareerSaveSlotName = TEXT("WarCareerSlot01");

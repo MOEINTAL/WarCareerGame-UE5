@@ -1,6 +1,9 @@
 #include "WarCareerGameMode.h"
 #include "WarCareerSaveGame.h"
 #include "../Infantry/InfantryCharacter.h"
+#include "../Careers/AntiAircraft/AntiAircraftTurretPawn.h"
+#include "../Careers/Artillery/ArtilleryHowitzerPawn.h"
+#include "../Careers/Fighter/FighterJetPawn.h"
 #include "../AI/WarBattleEventSubsystem.h"
 #include "../WarCareerGame.h"
 #include "Kismet/GameplayStatics.h"
@@ -11,6 +14,22 @@ AWarCareerGameMode::AWarCareerGameMode()
 {
 	PrimaryActorTick.bCanEverTick = true;
 	DefaultPawnClass = AInfantryCharacter::StaticClass();
+}
+
+UClass* AWarCareerGameMode::GetDefaultPawnClassForController_Implementation(AController* InController)
+{
+	switch (ActiveCareerPath)
+	{
+	case EWarCareerPath::AntiAircraft:
+		return AAntiAircraftTurretPawn::StaticClass();
+	case EWarCareerPath::Artillery:
+		return AArtilleryHowitzerPawn::StaticClass();
+	case EWarCareerPath::FighterPilot:
+		return AFighterJetPawn::StaticClass();
+	case EWarCareerPath::Infantry:
+	default:
+		return AInfantryCharacter::StaticClass();
+	}
 }
 
 void AWarCareerGameMode::BeginPlay()
