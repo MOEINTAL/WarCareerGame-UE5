@@ -184,7 +184,7 @@ def build_sector4():
             s.set_actor_label(f"Enemy_{callsign}")
             s.set_editor_property("Callsign", callsign)
             s.set_editor_property("Team", unreal.WarTeam.ENEMY)
-            s.set_editor_property("Role", role)
+            s.set_editor_property("SoldierRole", role)
 
     level_subsystem.save_current_level()
     unreal.log("Sector 4 (Operation Ashfall) generated and saved to " + MAP_PATH)
