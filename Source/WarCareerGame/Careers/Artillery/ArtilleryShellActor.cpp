@@ -92,7 +92,7 @@ void AArtilleryShellActor::OnShellImpact(const FHitResult& ImpactResult)
 	if (bImpacted) return;
 	bImpacted = true;
 
-	const FVector Loc = ImpactResult.ImpactPoint.IsNearlyZero() ? GetActorLocation() : ImpactResult.ImpactPoint;
+	const FVector Loc = ImpactResult.ImpactPoint.IsNearlyZero() ? GetActorLocation() : FVector(ImpactResult.ImpactPoint);
 
 	if (ShellType == EArtilleryShellType::HighExplosive)
 	{

@@ -299,3 +299,9 @@ void AInfantryCharacter::ToggleExternalAI()
 		Bus->SetExternalAIAgentsEnabled(!Bus->AreExternalAIAgentsEnabled());
 	}
 }
+
+void AInfantryCharacter::SelectSlot0() { if (WeaponComponent) WeaponComponent->SwitchToSlot(0); }
+void AInfantryCharacter::SelectSlot1() { if (WeaponComponent) WeaponComponent->SwitchToSlot(1); }
+void AInfantryCharacter::SelectSlot2() { if (WeaponComponent) WeaponComponent->SwitchToSlot(2); }
+void AInfantryCharacter::SelectSlot3() { if (WeaponComponent) WeaponComponent->SwitchToSlot(3); }
+void AInfantryCharacter::SelectSlot4() { if (WeaponComponent) WeaponComponent->SwitchToSlot(4); }

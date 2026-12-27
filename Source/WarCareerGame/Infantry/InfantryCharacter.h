@@ -103,11 +103,11 @@ private:
 	void HandleC4Action();
 	void SpawnOrdnance(uint8 OrdnanceEnumVal);
 
-	void SelectSlot0() { WeaponComponent->SwitchToSlot(0); }
-	void SelectSlot1() { WeaponComponent->SwitchToSlot(1); }
-	void SelectSlot2() { WeaponComponent->SwitchToSlot(2); }
-	void SelectSlot3() { WeaponComponent->SwitchToSlot(3); }
-	void SelectSlot4() { WeaponComponent->SwitchToSlot(4); }
+	void SelectSlot0();
+	void SelectSlot1();
+	void SelectSlot2();
+	void SelectSlot3();
+	void SelectSlot4();
 
 	void OrderMove() { IssueSquadOrder(ESquadOrderType::Move); }
 	void OrderHold() { IssueSquadOrder(ESquadOrderType::Hold); }
